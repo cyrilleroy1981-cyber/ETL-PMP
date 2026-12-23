@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Road-books TGV INOUI</title>
+<meta name="claude:search" content="Carnet de lignes pour conducteur de TGV : liste des lignes et, pour chacune, un road-book modifiable avec points kilométriques et notes. Présentation en schéma de ligne.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#0d1b3d;--mute:#56627f;--line:#b0185f;--rule:#cdd4e3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#09132b;--card:#111f40;--ink:#eef2ff;--mute:#a3afcd;--line:#ff5c9d;--rule:#2b3b66}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#09132b;--card:#111f40;--ink:#eef2ff;--mute:#a3afcd;--line:#ff5c9d;--rule:#2b3b66}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:24px 16px 48px}
+h1,h2{font-family:'Barlow Condensed',sans-serif;line-height:1.05;margin:0 0 8px}
+h1{font-size:44px}h2{font-size:32px}
+p{color:var(--mute);margin:0 0 20px}
+a{color:inherit}
+.ligne{display:block;text-decoration:none;padding:16px 0;border-top:1px solid var(--rule)}
+.ligne b{font:700 25px 'Barlow Condensed',sans-serif}
+.rail{display:flex;margin-top:12px;border-top:4px solid var(--line)}
+.rail i{flex:1;font-style:normal;font-size:12px;color:var(--mute);padding-top:8px;position:relative}
+.rail i:last-child{flex:0;white-space:nowrap}
+.rail i:before{content:"";position:absolute;top:-9px;left:0;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--line)}
+.rail i:last-child:before{left:auto;right:0}
+ol{list-style:none;padding:0;margin:20px 0}
+li{border-left:4px solid var(--line);margin-left:6px;padding:0 0 18px 18px;position:relative}
+li:before{content:"";position:absolute;left:-9px;top:8px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--line)}
+.r{display:flex;gap:8px;margin-bottom:6px}
+input,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:8px;min-width:0}
+input.pk{width:84px}input.nom{flex:1;font-weight:600}
+textarea{width:100%;resize:vertical}
+button{cursor:pointer;font-weight:600}
+.btn{display:inline-block;background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:8px;font-weight:600}
+:focus-visible{outline:3px solid var(--line)}
+#app[data-dir=impair]{--line:#1358d0;--line:light-dark(#1358d0,#5aa9ff)}
+[aria-pressed=true]{background:var(--line);border-color:var(--line);color:var(--bg)}
+.r{flex-wrap:wrap}.r input.nom{flex-basis:120px}
+@media print{.noprint{display:none}:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#333;--line:#000;--rule:#999}}
+</style></head><body><main id="app"></main>
+<script>
+const base=[
+['paris-rennes','Paris – Rennes',['Paris Montparnasse','Le Mans','Laval','Rennes']],
+['paris-rennes-via-laval','Paris – Rennes via Laval',['Paris Montparnasse','Le Mans','Laval','Rennes']],
+
+['paris-le-mans-laval-rennes','Paris – Le Mans – Laval – Rennes',['Paris Montparnasse','Le Mans','Laval','Rennes']],
+['rennes-st-malo','Rennes – St Malo',['Rennes','St Malo']],
+['rennes-brest','Rennes – Brest',['Rennes','Brest']],
+['rennes-quimper','Rennes – Quimper',['Rennes','Quimper']],
+['paris-nantes','Paris – Nantes',['Paris Montparnasse','Le Mans','Angers St-Laud','Nantes']],
+['nantes-le-croisic','Nantes – Le Croisic',['Nantes','Le Croisic']],
+['nantes-les-sables','Nantes – Les Sables d’Olonne',['Nantes','Les Sables d’Olonne']],
+['paris-bordeaux','Paris – Bordeaux',['Paris Montparnasse','St-Pierre-des-Corps','Poitiers','Bordeaux St-Jean']],
+['paris-bordeaux-via','Paris – Bordeaux via Poitiers et Angoulême',['Paris Montparnasse','Poitiers','Angoulême','Bordeaux St-Jean']],
+['bordeaux-hendaye','Bordeaux – Hendaye',['Bordeaux St-Jean','Hendaye']],
+['bordeaux-tarbes','Bordeaux – Tarbes',['Bordeaux St-Jean','Tarbes']],
+['bordeaux-toulouse','Bordeaux – Toulouse',['Bordeaux St-Jean','Toulouse Matabiau']]];
+const KEY='roadbooks-v1';
+const neuf=(id,nom,g)=>({id,nom,pts:g.map(n=>({pk:'',nom:n,note:''}))});
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(data))data=[];
+data=data.filter(l=>!['paris-lyon','paris-marseille','paris-montpellier','paris-strasbourg'].includes(l.id));
+base.forEach((b,i)=>{if(!data.some(l=>l.id===b[0]))data.splice(i,0,neuf(...b))});
+const rang=l=>{const i=base.findIndex(b=>b[0]===l.id);return i<0?base.length:i};
+data.sort((a,b)=>rang(a)-rang(b));
+let ok=true;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){ok=false;document.getElementById('etat').textContent='Enregistrement impossible sur cet appareil.'}};
+const el=(t,props={},...kids)=>{const e=Object.assign(document.createElement(t),props);e.append(...kids);return e};
+const app=document.getElementById('app');
+const LIENS={'ouest-impair-paris-le-mans-laval-rennes-etcs-nuit':'https://cyrilleroy1981-cyber.github.io/PMP-LM-LAL-RES-ETCS-Nuit/','ouest-impair-rennes-quimper-nuit':'https://cyrilleroy1981-cyber.github.io/RES-QR-nuit/','ouest-impair-rennes-brest-nuit':'https://cyrilleroy1981-cyber.github.io/RES-BT-Nuit/','sud-ouest-impair-paris-bordeaux-etcs-nuit':'https://cyrilleroy1981-cyber.github.io/pmp-bx-ertms-nuit/'};
+const lien=(h,t)=>el('a',{className:'btn',href:h,target:'_blank',rel:'noopener',textContent:t});
+data.forEach(l=>{if(l.id==='paris-le-mans-laval-rennes'&&l.choix===undefined)l.choix=true});
+data.forEach(l=>{if(l.id==='rennes-brest'||l.id==='rennes-quimper')l.choix=false});
+data.forEach(l=>{if(l.id==='paris-bordeaux'&&l.choix===undefined)l.choix=true});
+try{const m=localStorage.getItem('mode');if(m)document.documentElement.dataset.theme=m}catch(e){}
+const mode=()=>document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+function render(){
+ const [,zone,dir,reste]=location.hash.slice(1).match(/^(ouest|sud-ouest)(?:-(impair|pair))?(?:-(.*))?$/)||[];
+ const sens=dir?zone+'-'+dir:'';
+ app.dataset.dir=dir||'';
+ const zoneDe=x=>x.zone||(x.id.includes('bordeaux')?'sud-ouest':'ouest');
+ const tourne=a=>dir==='pair'?[...a].reverse():a;
+ const titre=x=>tourne(x.nom.split(' – ')).join(' – ');
+ const [,id,s,m]=(reste||'').match(/^(.*?)(?:-(tvm|etcs))?(?:-(jour|nuit))?$/)||[];
+ const l=data.find(x=>x.id===id);
+ if(l&&s)l.sys=s.toUpperCase();
+ if(m)document.documentElement.dataset.theme=m==='nuit'?'dark':'light';
+ const sysOk=!!s,modeOk=!!m;
+ app.replaceChildren();
+ if(!zone){
+  app.append(el('h1',{textContent:'Mes lignes TGV INOUI'}),el('p',{textContent:'Choisissez la région.'}),el('div',{className:'r'},el('a',{className:'btn',href:'#ouest',textContent:'OUEST'}),el('a',{className:'btn',href:'#sud-ouest',textContent:'SUD-OUEST'})));
+ }else if(!dir){
+  app.append(el('a',{href:'#',textContent:'Changer de région'}),el('h1',{textContent:zone.toUpperCase()}),el('p',{textContent:'Choisissez le sens.'}),el('div',{className:'r'},el('a',{className:'btn',href:'#'+zone+'-impair',textContent:'Sens IMPAIR'}),el('a',{className:'btn',href:'#'+zone+'-pair',textContent:'Sens PAIR'})));
+ }else if(!l){
+  app.append(el('a',{href:'#'+zone,textContent:'Changer de sens'}),el('h1',{textContent:zone.toUpperCase()+', sens '+dir.toUpperCase()}),el('p',{textContent:'Choisissez une ligne pour ouvrir son road-book.'}));
+  data.filter(x=>zoneDe(x)===zone&&(x.id!=='paris-bordeaux-via'||dir==='impair')).forEach(x=>{const rail=el('div',{className:'rail'});
+   const s=x.pts.length>1?[x.pts[0],x.pts[x.pts.length-1]]:x.pts;
+   tourne(s).forEach(p=>rail.append(el('i',{textContent:p.nom})));
+   app.append(el('a',{className:'ligne',href:'#'+sens+'-'+x.id},el('b',{textContent:titre(x)}),rail))});
+  app.append(el('button',{textContent:'Ajouter une ligne',onclick:()=>{const id='ligne-'+Date.now();data.push(Object.assign(neuf(id,'Nouvelle ligne',['Départ','Arrivée']),{zone}));save();location.hash=sens+'-'+id}}));
+ }else if((l.choix&&!sysOk)||!modeOk){
+  const sig=l.choix&&!sysOk&&(modeOk||l.id!=='paris-le-mans-laval-rennes');
+  const choix=el('div',{className:'r'});
+  (sig?[['TVM','TVM'],['ETCS','ETCS']]:[['light','Jour'],['dark','Nuit']]).forEach(([v,t])=>{const url=sig?m==='nuit'&&LIENS[sens+'-'+id+'-'+v.toLowerCase()+'-nuit']:v==='dark'&&LIENS[location.hash.slice(1)+'-nuit'];if(url){choix.append(lien(url,t+' : ouvrir le road-book'));return}choix.append(el('button',{textContent:t,onclick:()=>{
+   if(sig){l.sys=v;save();location.hash=sens+'-'+id+'-'+v.toLowerCase()+(m?'-'+m:'')}else{try{localStorage.setItem('mode',v)}catch(e){}location.hash=location.hash.slice(1)+'-'+(v==='dark'?'nuit':'jour')}
+   }}))});
+  app.append(el('a',{href:'#'+sens,textContent:'Toutes les lignes'}),el('h2',{textContent:titre(l)}),el('p',{textContent:sig?'Choisissez le système de signalisation.':'Choisissez le mode d’affichage.'}),choix);
+ }else{
+  const champ=(o,k,c,ph,t='input')=>el(t,{className:c,value:o[k],placeholder:ph,ariaLabel:ph,oninput:e=>{o[k]=e.target.value;save()}});
+  const ol=el('ol');
+  const k=(dir==='pair'?'p_':'')+(l.choix&&l.sys==='ETCS'?'etcs':'note');
+  l.pts.forEach(p=>{p[k]||=''});
+  const sys=el('div',{className:'r noprint'});
+  if(l.choix)['TVM','ETCS'].forEach(s=>sys.append(el('button',{textContent:s,ariaPressed:String((l.sys||'TVM')===s),onclick:()=>{location.hash=sens+'-'+id+'-'+s.toLowerCase()+'-'+m}})));
+  if(l.id!=='rennes-brest'&&l.id!=='rennes-quimper')sys.append(el('button',{textContent:l.choix?'Retirer le choix TVM / ETCS':'Ajouter le choix TVM / ETCS',onclick:()=>{l.choix=!l.choix;save();render()}}));
+  l.pts.forEach((p,i)=>ol[dir==='pair'?'prepend':'append'](el('li',{},
+   el('div',{className:'r'},champ(p,'pk','pk','PK'),champ(p,'nom','nom','Gare ou repère'),
+    el('button',{className:'noprint',textContent:'✕',ariaLabel:'Supprimer ce repère',onclick:e=>{const b=e.target;if(b.textContent==='✕'){b.textContent='Supprimer ?';return}l.pts.splice(i,1);save();render()}})),
+   champ(p,k,'',(l.choix?(l.sys||'TVM')+' : ':'')+'Vitesse, signalisation, point de vigilance…','textarea'),
+   el('button',{className:'noprint',textContent:'Insérer un repère après',onclick:()=>{l.pts.splice(dir==='pair'?i:i+1,0,{pk:'',nom:'',note:''});save();render()}}))));
+  app.append(el('a',{href:'#'+sens,className:'noprint',textContent:'Toutes les lignes'}),
+   dir==='pair'?el('h2',{textContent:titre(l)+' (PAIR)'}):el('h2',{},champ(l,'nom','nom','Nom de la ligne')),
+   el('p',{textContent:'Aide-mémoire personnel. Il ne remplace ni la fiche train ni les documents réglementaires en vigueur.'}),el('button',{className:'noprint',textContent:'Changer jour / nuit',onclick:()=>{location.hash=location.hash.slice(1).replace(/-(jour|nuit)$/,'')}}),sys,LIENS[location.hash.slice(1)]?el('p',{},lien(LIENS[location.hash.slice(1)],'Ouvrir mon road-book')):'',l.choix?el('h2',{textContent:'Signalisation : '+(l.sys||'TVM')}):'',ol);
+  if(!l.pts.length)app.append(el('button',{textContent:'Ajouter un repère',onclick:()=>{l.pts.push({pk:'',nom:'',note:''});save();render()}}));
+ }
+ app.append(el('p',{id:'etat',className:'noprint',textContent:ok?'Vos saisies restent dans ce navigateur, sur cet appareil.':'Enregistrement impossible sur cet appareil.'}));
+}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+render();
+</script></body></html>
