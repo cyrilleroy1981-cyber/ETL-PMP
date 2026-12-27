@@ -67,10 +67,10 @@ let ok=true;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){ok=false;document.getElementById('etat').textContent='Enregistrement impossible sur cet appareil.'}};
 const el=(t,props={},...kids)=>{const e=Object.assign(document.createElement(t),props);e.append(...kids);return e};
 const app=document.getElementById('app');
-const LIENS={'ouest-impair-paris-le-mans-laval-rennes-etcs-nuit':'https://cyrilleroy1981-cyber.github.io/PMP-LM-LAL-RES-ETCS-Nuit/','ouest-impair-rennes-quimper-nuit':'https://cyrilleroy1981-cyber.github.io/RES-QR-nuit/','ouest-impair-rennes-brest-nuit':'https://cyrilleroy1981-cyber.github.io/RES-BT-Nuit/','sud-ouest-impair-paris-bordeaux-etcs-nuit':'https://cyrilleroy1981-cyber.github.io/pmp-bx-ertms-nuit/'};
+const LIENS={'sud-ouest-pair-paris-bordeaux-etcs-jour':'https://cyrilleroy1981-cyber.github.io/BX-PMP-ERTMS/','sud-ouest-impair-paris-bordeaux-etcs-jour':'https://cyrilleroy1981-cyber.github.io/PMP-BX-ERTMS/','sud-ouest-impair-bordeaux-tarbes-nuit':'https://cyrilleroy1981-cyber.github.io/BX-TS-nuit/','ouest-impair-paris-le-mans-laval-rennes-etcs-nuit':'https://cyrilleroy1981-cyber.github.io/PMP-LM-LAL-RES-ETCS-Nuit/','ouest-impair-rennes-quimper-nuit':'https://cyrilleroy1981-cyber.github.io/RES-QR-nuit/','ouest-impair-rennes-brest-nuit':'https://cyrilleroy1981-cyber.github.io/RES-BT-Nuit/','sud-ouest-impair-paris-bordeaux-etcs-nuit':'https://cyrilleroy1981-cyber.github.io/pmp-bx-ertms-nuit/'};
 const lien=(h,t)=>el('a',{className:'btn',href:h,target:'_blank',rel:'noopener',textContent:t});
 data.forEach(l=>{if(l.id==='paris-le-mans-laval-rennes'&&l.choix===undefined)l.choix=true});
-data.forEach(l=>{if(l.id==='rennes-brest'||l.id==='rennes-quimper')l.choix=false});
+data.forEach(l=>{if(['rennes-brest','rennes-quimper','bordeaux-tarbes'].includes(l.id))l.choix=false});
 data.forEach(l=>{if(l.id==='paris-bordeaux'&&l.choix===undefined)l.choix=true});
 try{const m=localStorage.getItem('mode');if(m)document.documentElement.dataset.theme=m}catch(e){}
 const mode=()=>document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
@@ -101,7 +101,7 @@ function render(){
  }else if((l.choix&&!sysOk)||!modeOk){
   const sig=l.choix&&!sysOk&&(modeOk||l.id!=='paris-le-mans-laval-rennes');
   const choix=el('div',{className:'r'});
-  (sig?[['TVM','TVM'],['ETCS','ETCS']]:[['light','Jour'],['dark','Nuit']]).forEach(([v,t])=>{const url=sig?m==='nuit'&&LIENS[sens+'-'+id+'-'+v.toLowerCase()+'-nuit']:v==='dark'&&LIENS[location.hash.slice(1)+'-nuit'];if(url){choix.append(lien(url,t+' : ouvrir le road-book'));return}choix.append(el('button',{textContent:t,onclick:()=>{
+  (sig?[['TVM','TVM'],['ETCS','ETCS']]:[['light','Jour'],['dark','Nuit']]).forEach(([v,t])=>{const url=sig?m&&LIENS[sens+'-'+id+'-'+v.toLowerCase()+'-'+m]:LIENS[location.hash.slice(1)+'-'+(v==='dark'?'nuit':'jour')];if(url){choix.append(lien(url,t+' : ouvrir le road-book'));return}choix.append(el('button',{textContent:t,onclick:()=>{
    if(sig){l.sys=v;save();location.hash=sens+'-'+id+'-'+v.toLowerCase()+(m?'-'+m:'')}else{try{localStorage.setItem('mode',v)}catch(e){}location.hash=location.hash.slice(1)+'-'+(v==='dark'?'nuit':'jour')}
    }}))});
   app.append(el('a',{href:'#'+sens,textContent:'Toutes les lignes'}),el('h2',{textContent:titre(l)}),el('p',{textContent:sig?'Choisissez le système de signalisation.':'Choisissez le mode d’affichage.'}),choix);
@@ -112,7 +112,7 @@ function render(){
   l.pts.forEach(p=>{p[k]||=''});
   const sys=el('div',{className:'r noprint'});
   if(l.choix)['TVM','ETCS'].forEach(s=>sys.append(el('button',{textContent:s,ariaPressed:String((l.sys||'TVM')===s),onclick:()=>{location.hash=sens+'-'+id+'-'+s.toLowerCase()+'-'+m}})));
-  if(l.id!=='rennes-brest'&&l.id!=='rennes-quimper')sys.append(el('button',{textContent:l.choix?'Retirer le choix TVM / ETCS':'Ajouter le choix TVM / ETCS',onclick:()=>{l.choix=!l.choix;save();render()}}));
+  if(!['rennes-brest','rennes-quimper','bordeaux-tarbes'].includes(l.id))sys.append(el('button',{textContent:l.choix?'Retirer le choix TVM / ETCS':'Ajouter le choix TVM / ETCS',onclick:()=>{l.choix=!l.choix;save();render()}}));
   l.pts.forEach((p,i)=>ol[dir==='pair'?'prepend':'append'](el('li',{},
    el('div',{className:'r'},champ(p,'pk','pk','PK'),champ(p,'nom','nom','Gare ou repère'),
     el('button',{className:'noprint',textContent:'✕',ariaLabel:'Supprimer ce repère',onclick:e=>{const b=e.target;if(b.textContent==='✕'){b.textContent='Supprimer ?';return}l.pts.splice(i,1);save();render()}})),
